@@ -22,20 +22,22 @@ class StudentController extends Controller
         $validator = Validator::make($request->all(), array_merge(
             $this->applicationRules(),
             [
-                'terms' => 'required|accepted',
-                'photo' => 'required|image|mimes:jpeg,png,jpg|max:2048',
-                'birth_certificate' => 'required|mimes:pdf,jpeg,png,jpg|max:2048',
-                'report_card' => 'required|mimes:pdf,jpeg,png,jpg|max:2048',
+                'terms' => 'nullable',
+                'photo' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+                'birth_certificate' => 'nullable|mimes:pdf,jpeg,png,jpg|max:2048',
+                'report_card' => 'nullable|mimes:pdf,jpeg,png,jpg|max:2048',
             ]
-        ));
+        ), [
+            'gmail_account.unique' => 'This Gmail address is already registered. Please use a different Gmail or track your existing application using your Application ID.',
+        ]);
 
         if ($validator->fails()) {
             return redirect()->back()->withErrors($validator)->withInput();
         }
 
-        $photoPath = $request->file('photo')->store('documents/photos', 'public');
-        $birthCertPath = $request->file('birth_certificate')->store('documents/birth_certificates', 'public');
-        $reportCardPath = $request->file('report_card')->store('documents/report_cards', 'public');
+        $photoPath = $request->hasFile('photo') ? $request->file('photo')->store('documents/photos', 'public') : null;
+        $birthCertPath = $request->hasFile('birth_certificate') ? $request->file('birth_certificate')->store('documents/birth_certificates', 'public') : null;
+        $reportCardPath = $request->hasFile('report_card') ? $request->file('report_card')->store('documents/report_cards', 'public') : null;
 
         $application = StudentApplication::create([
             'firstname' => $request->firstname,
@@ -185,30 +187,30 @@ class StudentController extends Controller
 
     private function applicationRules(int $excludeId = null): array
     {
-        $emailRule = 'required|email|unique:student_applications,gmail_account'
+        $emailRule = 'nullable|email|unique:student_applications,gmail_account'
             . ($excludeId ? ',' . $excludeId : '');
 
         return [
-            'firstname' => 'required|string|max:255',
+            'firstname' => 'nullable|string|max:255',
             'middlename' => 'nullable|string|max:255',
-            'lastname' => 'required|string|max:255',
+            'lastname' => 'nullable|string|max:255',
             'name_extender' => 'nullable|string|max:10',
-            'age' => 'required|integer|min:15|max:100',
-            'sex' => 'required|in:Male,Female',
-            'civil_status' => 'required|in:Single,Married,Widowed,Divorced,Separated',
-            'date_of_birth' => 'required|date',
-            'birth_place' => 'required|string|max:255',
-            'contact_number' => ['required', 'regex:/^[0-9\+\-\s\(\)]{7,20}$/'],
+            'age' => 'nullable|integer|min:15|max:100',
+            'sex' => 'nullable|in:Male,Female',
+            'civil_status' => 'nullable|in:Single,Married,Widowed,Divorced,Separated',
+            'date_of_birth' => 'nullable|date',
+            'birth_place' => 'nullable|string|max:255',
+            'contact_number' => ['nullable', 'regex:/^[0-9\+\-\s\(\)]{7,20}$/'],
             'gmail_account' => $emailRule,
-            'temporary_address' => 'required|string',
-            'permanent_address' => 'required|string',
-            'guardian_name' => 'required|string|max:255',
-            'guardian_relationship' => 'required|in:Mother,Father,Brother,Sister,Grandmother,Grandfather,Auntie,Uncle,Legal Guardian',
-            'guardian_phone' => ['required', 'regex:/^[0-9\+\-\s\(\)]{7,20}$/'],
-            'student_type' => 'required|in:Regular,Irregular,Transferee',
-            'campus' => 'required|string',
-            'college' => 'required|string',
-            'course' => 'required|string',
+            'temporary_address' => 'nullable|string',
+            'permanent_address' => 'nullable|string',
+            'guardian_name' => 'nullable|string|max:255',
+            'guardian_relationship' => 'nullable|in:Mother,Father,Brother,Sister,Grandmother,Grandfather,Auntie,Uncle,Legal Guardian',
+            'guardian_phone' => ['nullable', 'regex:/^[0-9\+\-\s\(\)]{7,20}$/'],
+            'student_type' => 'nullable|in:Regular,Irregular,Transferee',
+            'campus' => 'nullable|string',
+            'college' => 'nullable|string',
+            'course' => 'nullable|string',
         ];
     }
 

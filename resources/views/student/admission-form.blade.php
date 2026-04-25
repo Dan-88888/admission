@@ -708,9 +708,60 @@
         };
         var current = 1;
 
+        /* Required field names per step */
+        var STEP_REQUIRED = {
+            1: ['lastname','firstname','age','sex','civil_status','date_of_birth',
+                'birth_place','temporary_address','permanent_address','contact_number','gmail_account'],
+            2: ['guardian_name','guardian_relationship','guardian_phone']
+        };
+
+        function validateStep(stepNum) {
+            var fields = STEP_REQUIRED[stepNum];
+            if (!fields) return true;
+
+            var valid = true;
+            /* Remove any existing step-level error banner */
+            var banner = document.getElementById('step-error-banner');
+            if (banner) banner.remove();
+
+            fields.forEach(function (name) {
+                var el = document.querySelector('#step-' + stepNum + ' [name="' + name + '"]');
+                if (!el) return;
+                var empty = el.value.trim() === '' || (el.tagName === 'SELECT' && el.value === '');
+                if (empty) {
+                    el.classList.add('is-error');
+                    valid = false;
+                } else {
+                    el.classList.remove('is-error');
+                }
+            });
+
+            if (!valid) {
+                /* Show inline error banner at top of the current step */
+                var stepEl = document.getElementById('step-' + stepNum);
+                var div = document.createElement('div');
+                div.id = 'step-error-banner';
+                div.className = 'mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex items-center gap-2';
+                div.innerHTML = '<svg class="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>'
+                    + '<span>Please fill in all required fields before proceeding.</span>';
+                stepEl.insertBefore(div, stepEl.firstChild);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            return valid;
+        }
+
         function goToStep(n) {
             n = parseInt(n, 10);
             if (isNaN(n) || n === current) return;
+
+            /* Validate when moving FORWARD only */
+            if (n > current && !validateStep(current)) return;
+
+            /* Remove error banner when navigating */
+            var banner = document.getElementById('step-error-banner');
+            if (banner) banner.remove();
+
             var from = document.getElementById('step-' + current);
             var to   = document.getElementById('step-' + n);
             if (!from || !to) return;
